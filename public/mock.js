@@ -7,11 +7,11 @@
   'use strict';
 
   const PERSONALITIES = Object.freeze([
-    { id: 'careful', name: 'זהירון', color: '#5ba8ff' },
-    { id: 'fast', name: 'בזק', color: '#ffbd45' },
-    { id: 'chatty', name: 'פטפטן', color: '#bf8bfa' },
-    { id: 'chaotic', name: 'כאוס', color: '#ff6c83' }
-  ].map(Object.freeze));
+    { id: 'careful', name: 'זהירון', color: '#5ba8ff', avatar: { base: 'man', skin: 'light', top: '#4a6f99', bottom: '#2b2f38', shoes: '#4a3223', accent: '#5ba8ff', hat: 'detective', eyewear: 'glasses', extras: ['satchel'], height: 1, description: 'בלש זהיר עם משקפיים ותיק צד' } },
+    { id: 'fast', name: 'בזק', color: '#ffbd45', avatar: { base: 'soldier', skin: 'tan', top: '#59606b', bottom: '#33373d', shoes: '#222222', accent: '#ffbd45', hat: 'none', eyewear: 'none', extras: ['headlamp'], height: 1.04, description: 'לוחם מהיר עם פנס ראש' } },
+    { id: 'chatty', name: 'פטפטן', color: '#bf8bfa', avatar: { base: 'woman', skin: 'medium', top: '#bf8bfa', bottom: '#2c2638', shoes: '#3b2b2b', accent: '#bf8bfa', hat: 'none', eyewear: 'sunglasses', extras: ['scarf'], height: 0.97, description: 'חוקרת דברנית עם צעיף ומשקפי שמש' } },
+    { id: 'chaotic', name: 'כאוס', color: '#ff6c83', avatar: { base: 'mannequin', skin: 'dark', top: '#ff6c83', bottom: '#2a2a2e', shoes: '#111111', accent: '#ffd166', hat: 'top_hat', eyewear: 'goggles', extras: ['cape'], height: 1.02, description: 'בובת ראווה כאוטית עם מגבעת וגלימה' } }
+  ].map(p => Object.freeze({ ...p, avatar: Object.freeze({ ...p.avatar, extras: Object.freeze(p.avatar.extras) }) })));
   const PROFILES = {
     careful: { think: [1450, 2150], explore: [5, 4, 2, 3], skipKey: 0.05, skipClock: 0.08, brew: 0.06, scale: 0.08, decoy: 0.10, risk: 0.08 },
     fast: { think: [1075, 1725], explore: [1, 1, 1, 1], skipKey: 0.80, skipClock: 0.80, brew: 0.80, scale: 0.95, decoy: 0.75, risk: 0.90 },

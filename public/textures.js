@@ -56,11 +56,11 @@ export function surface(kind, rough=false) {
 export function material(name, color='#ffffff', options={}) {
   const key=`${name}:${color}:${JSON.stringify(options)}`;
   if(materials.has(key))return materials.get(key);
-  const m=new THREE.MeshStandardMaterial({color,roughness:.72,envMapIntensity:.08,...options});materials.set(key,m);return m;
+  const m=new THREE.MeshStandardMaterial({color,roughness:.72,...options,envMapIntensity:1});materials.set(key,m);return m;
 }
 export function physical(name,color,options={}){
   const key=`physical:${name}:${color}:${JSON.stringify(options)}`;
-  if(!materials.has(key))materials.set(key,new THREE.MeshPhysicalMaterial({color,roughness:.3,envMapIntensity:.2,...options}));
+  if(!materials.has(key))materials.set(key,new THREE.MeshPhysicalMaterial({color,roughness:.3,...options,envMapIntensity:1}));
   return materials.get(key);
 }
 export function labelMaterial(text,options={}){
@@ -88,9 +88,73 @@ export function floorGlow(shadow=false){
     const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,shadow?'#000000b0':'#ffffff44');g.addColorStop(.45,shadow?'#00000070':'#ffffff88');g.addColorStop(.64,shadow?'#00000025':'#ffffff44');g.addColorStop(1,'#00000000');c.fillStyle=g;c.fillRect(0,0,w,h);
   },128,128);
 }
-export function textured(kind,color='#ffffff') {
+// Photographic / high-resolution PBR sets in /assets/textures, mapped triplanar in world space,
+// so a plank or a brick keeps its real size on every box, wall and merged prop.
+const loader=new THREE.TextureLoader();
+export function photo(name,color=false){
+  const key=`photo:${name}`;if(textures.has(key))return textures.get(key);
+  const tex=loader.load(`/assets/textures/${name}.jpg`);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=8;tex.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;
+  textures.set(key,tex);return tex;
+}
+const SETS={
+  wood:{set:'wood',scale:.42,rough:.78,normal:.9,tint:'#8f6a4c'},
+  floor:{set:'wood',scale:.33,rough:.62,normal:1,tint:'#9a7150'},
+  stone:{set:'brick',scale:.5,rough:.95,normal:1.2,tint:'#8a7d72'},
+  brick:{set:'brick',scale:.45,rough:.92,normal:1.2,tint:'#c9a894'},
+  metal:{set:'metal',scale:.6,rough:.55,normal:.4,metalness:.85,tint:'#a9adb0'},
+  cloth:{set:'fabric',scale:1.1,rough:.97,normal:.7,tint:'#d8ccb4',noRough:true},
+  concrete:{set:'concrete',scale:.22,rough:.9,normal:.9,tint:'#cfcac2'},
+  plaster:{set:'plaster',scale:.2,rough:.92,normal:.6,tint:'#efe6d6'},
+  wallpaper:{set:'wallpaper',scale:.42,rough:.85,normal:.5,tint:'#ffffff',noRough:true},
+  leather:{set:'leather',scale:.9,rough:.6,normal:.8,tint:'#ffffff'},
+};
+export function applyTriplanar(m,scale){
+  m.userData.triScale=scale;
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.triScale={value:m.userData.triScale};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNormal;')
+      .replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 triP=vec4(transformed,1.0);vec3 triN=objectNormal;
+      #ifdef USE_INSTANCING
+        triP=instanceMatrix*triP;triN=mat3(instanceMatrix)*triN;
+      #endif
+      vTriPos=(modelMatrix*triP).xyz;vTriNormal=normalize(mat3(modelMatrix)*triN);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec3 vTriPos;varying vec3 vTriNormal;uniform float triScale;
+      vec3 triW(){vec3 w=pow(abs(normalize(vTriNormal)),vec3(4.0));return w/(w.x+w.y+w.z);}
+      vec4 triSample(sampler2D t){vec3 w=triW();vec3 p=vTriPos*triScale;return texture2D(t,p.zy)*w.x+texture2D(t,p.xz)*w.y+texture2D(t,p.xy)*w.z;}`)
+      .replace('#include <map_fragment>',`#ifdef USE_MAP
+        diffuseColor*=triSample(map);
+      #endif`)
+      .replace('#include <roughnessmap_fragment>',`float roughnessFactor=roughness;
+      #ifdef USE_ROUGHNESSMAP
+        roughnessFactor*=triSample(roughnessMap).g;
+      #endif`)
+      .replace('#include <normal_fragment_maps>',`#ifdef USE_NORMALMAP
+        {vec3 w=triW();vec3 p=vTriPos*triScale;vec3 n0=normalize(vTriNormal);
+        vec3 tx=texture2D(normalMap,p.zy).xyz*2.0-1.0;vec3 ty=texture2D(normalMap,p.xz).xyz*2.0-1.0;vec3 tz=texture2D(normalMap,p.xy).xyz*2.0-1.0;
+        tx.xy*=normalScale;ty.xy*=normalScale;tz.xy*=normalScale;
+        vec3 wn=normalize(n0+w.x*vec3(0.0,tx.y,tx.x)*sign(n0.x)+w.y*vec3(ty.x,0.0,ty.y)+w.z*vec3(tz.x,tz.y,0.0));
+        normal=normalize((viewMatrix*vec4(wn,0.0)).xyz)*faceDirection;}
+      #endif`);
+  };
+  m.customProgramCacheKey=()=>'triplanar-v1';
+  return m;
+}
+export function textured(kind,color) {
   const key=`surface:${kind}:${color}`;if(materials.has(key))return materials.get(key);
-  const m=new THREE.MeshStandardMaterial({color,envMapIntensity:.12,map:surface(kind),roughnessMap:kind==='rug'?null:surface(kind,true),roughness:kind==='metal'?.54:.94,metalness:kind==='metal'?.67:0,bumpMap:surface(kind,true),bumpScale:kind==='stone'?.065:.025});materials.set(key,m);return m;
+  let m;
+  if(kind==='rug'){
+    m=new THREE.MeshStandardMaterial({color:color||'#ffffff',map:surface('rug'),normalMap:photo('fabric_normal'),normalScale:new THREE.Vector2(.8,.8),roughness:.98});
+  } else {
+    const def=SETS[kind]||SETS.plaster;
+    // The legacy tint argument is blended toward the photo's own colour, so old palette choices still read.
+    const tint=new THREE.Color(def.tint);if(color)tint.lerp(new THREE.Color(color),.55);
+    m=new THREE.MeshStandardMaterial({color:tint,map:photo(`${def.set}_albedo`,true),normalMap:photo(`${def.set}_normal`),normalScale:new THREE.Vector2(def.normal,def.normal),
+      roughnessMap:def.noRough?null:photo(`${def.set}_rough`),roughness:def.rough,metalness:def.metalness||0});
+    applyTriplanar(m,def.scale);
+  }
+  materials.set(key,m);return m;
 }
 export function textMap(text,{fg='#fcf2d6',bg='#19232d',size=42,width=512,height=128}={}) {
   return canvasTexture(`text:${text}:${fg}:${bg}:${size}:${width}:${height}`,(c,w,h)=>{

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { World } from './world.js';
+import { loadAssets, interiorEnvironment } from './assets.js';
 import { disposePropGeometry } from './props.js';
 import { palette, disposeAssets } from './textures.js';
 
@@ -25,7 +26,7 @@ let replayApproximate=false;
 let liveBaseMs=0,liveWallStart=performance.now(),liveFinishedMs=null;
 const logEntries=[],queues=[],nextActions=[],times=[],wrongCodes=[];
 const renderer=new THREE.WebGLRenderer({canvas:$('stage'),antialias:false,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.autoClear=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.autoClear=false;
 renderer.setClearColor('#0b1017');renderer.info.autoReset=false;
 // One reflection probe is shared by all four sets and released with the renderer.
 const studio=new RoomEnvironment(renderer),pmrem=new THREE.PMREMGenerator(renderer);
@@ -41,6 +42,7 @@ function parseSeed(value){if(value===null)return crypto.getRandomValues(new Uint
 function color(value,fallback){return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:fallback;}
 function definitions(){return Object.assign({},...Object.values(game.rooms).map(r=>Object.fromEntries(r.objects.map(o=>[o.id,o]))),game.items);}
 let defs={};
+function avatarCaption(p){if(!p.avatar||!window.AvatarSpec)return '';const s=window.AvatarSpec.summary(p.avatar);return p.avatar.description?`${s} · ${p.avatar.description}`:s;}
 function name(id){return defs[id]?.name||game.rooms[id]?.name||'החפץ';}
 function commandText(cmd){
   switch(cmd?.op){
@@ -64,7 +66,7 @@ function buildUI(){
   players.forEach((p,i)=>{
     const card=element('article','view');card.style.setProperty('--agent',p.color);card.tabIndex=0;card.setAttribute('aria-label',`הזירה של ${p.name}. לפתיחת יומן המתמודד יש ללחוץ.`);
     const viewport=element('div','viewport');
-    const top=element('div','view-top'),contestant=element('div','contestant'),avatar=element('span','agent-avatar'),names=element('div');const room=element('div','room-name');names.append(element('div','agent-name',p.name),room);contestant.append(avatar,names);top.append(contestant);
+    const top=element('div','view-top'),contestant=element('div','contestant'),avatar=element('span','agent-avatar'),names=element('div');const room=element('div','room-name');names.append(element('div','agent-name',p.name),room);contestant.append(avatar,names);contestant.title=avatarCaption(p);top.append(contestant);
     const controls=element('div','view-tools'),select=cameraSelect(shot?'room':'auto'),focusHint=element('span','focus-hint','⤢');focusHint.title='לחצו להגדלת הזירה';controls.append(select,focusHint);top.append(controls);card.append(top);
     const activityLine=element('p','activity-line'),activity=element('span');activityLine.append(element('span','activity-label','עכשיו: '),activity);viewport.append(activityLine);card.append(viewport);
     const findings=element('div','findings-strip'),discoveries=element('div','discoveries'),inventory=element('div','inventory');
@@ -72,12 +74,12 @@ function buildUI(){
     const thoughtPanel=element('div','thought-panel');thoughtPanel.setAttribute('aria-label','המחשבות של '+p.name);const thought=element('p','thought-text','ארבעה חדרים. מתחילים להסתכל סביב.');const command=element('span','', 'מתבונן בחדר'),status=element('span','action-status','מתכונן');const lastCommand=element('div','last-command');lastCommand.append(command,status);thoughtPanel.append(thought,lastCommand);card.append(thoughtPanel);
     const alert=element('div','view-alert');lastCommand.insertBefore(alert,status);dom.views.append(card);
     const track=element('div','race-track');track.style.setProperty('--agent',p.color);const trackHeading=element('div','track-heading'),place=element('span','track-place','בדרך לחופש');trackHeading.append(element('span','track-name',p.name),place);const path=element('div','track-path'),line=element('div','track-line'),fill=element('div','track-fill');line.append(fill);const stations=element('div','track-stations');roomIcons.forEach((icon,n)=>{const s=element('span','',icon);s.title=roomNames[n];stations.append(s);});const dot=element('span','robot-dot');path.append(line,stations,dot);track.append(trackHeading,path);dom.tracks.append(track);
-    const view={card,viewport,room,activity,discoveries,inventory,thought,command,status,select,alert,place,fill,dot,thoughtFull:'',thoughtAt:0,alertUntil:0,busyUntil:0,logRendered:0};views.push(view);
+    const view={card,contestant,viewport,room,activity,discoveries,inventory,thought,command,status,select,alert,place,fill,dot,thoughtFull:'',thoughtAt:0,alertUntil:0,busyUntil:0,logRendered:0};views.push(view);
     card.addEventListener('click',e=>{if(e.target.closest('select,button,.findings-strip'))return;setFocus(focus===i?-1:i);});
     card.addEventListener('keydown',e=>{if(e.target!==card)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();setFocus(focus===i?-1:i);}});
     select.addEventListener('change',()=>{worlds[i].mode=select.value;$('global-camera').value=worlds.every(w=>w.mode===select.value)?select.value:'mixed';});
   });
-  $('lobby-players').replaceChildren(...players.map(p=>{const e=element('span','lobby-contestant',p.name);e.style.setProperty('--agent',p.color);return e;}));
+  $('lobby-players').replaceChildren(...players.map(p=>{const e=element('span','lobby-contestant',p.name);e.title=avatarCaption(p);e.style.setProperty('--agent',p.color);return e;}));
   $('seed-label').textContent=`מרוץ ${seed}`;$('mode-label').textContent=mode==='live'?'מרוץ מתמודדים':speed===1?'מרוץ הדגמה':`הדגמה · מהירות ×${speed}`;
   $('global-camera').value=shot?'room':'auto';layoutDirty=true;
 }
@@ -121,7 +123,7 @@ function setStatus(state){
   $('lobby').hidden=state==='running'||(state==='finished'&&game?.finished);
   $('lobby-title').textContent=state==='finished'?'המרוץ הסתיים':'ממתינים לתחילת המרוץ';$('lobby-message').textContent=state==='finished'?'התוצאות נשמרו. ממתינים למרוץ הבא.':'המתמודדים מתכוננים. ארבעה חדרים מחכים להם.';
 }
-function validatePlayers(input){return (Array.isArray(input)&&input.length?input:fallbackPlayers).slice(0,4).map((p,i)=>({name:typeof p.name==='string'?p.name.slice(0,50):fallbackPlayers[i].name,color:color(p.color,fallbackPlayers[i].color),id:p.id||fallbackPlayers[i].id}));}
+function validatePlayers(input){return (Array.isArray(input)&&input.length?input:fallbackPlayers).slice(0,4).map((p,i)=>({name:typeof p.name==='string'?p.name.slice(0,50):fallbackPlayers[i].name,color:color(p.color,fallbackPlayers[i].color),id:p.id||fallbackPlayers[i].id,avatar:window.AvatarSpec?window.AvatarSpec.normalize(p.avatar||fallbackPlayers[i]?.avatar,color(p.color,fallbackPlayers[i].color)):null}));}
 async function initialize(data){
   const previous={seed,elapsed:elapsed(),count:logEntries.reduce((sum,entries)=>sum+entries.length,0),approximate:replayApproximate};
   const ticket=++epoch;booting=true;debug.ready=false;$('loading').hidden=false;
@@ -135,7 +137,7 @@ async function initialize(data){
   if(mode==='live'&&seed===previous.seed&&previous.count>0&&replay.length>=previous.count)liveBaseMs=Math.max(liveBaseMs,previous.elapsed);
   buildUI();
   // Yield once between worlds so loading remains responsive on integrated GPUs.
-  for(let i=0;i<players.length;i++){if(ticket!==epoch)return;const world=new World(renderer,game,i,players[i],environment.texture);world.mode=shot?'room':'auto';worlds.push(world);await renderer.compileAsync(world.scene,world.camera);refreshView(i);const entry=logEntries[i].at(-1);if(entry){views[i].thoughtFull=entry.thought;views[i].thought.textContent=entry.thought;views[i].command.textContent=commandText(entry.cmd);}await new Promise(resolve=>requestAnimationFrame(resolve));}
+  for(let i=0;i<players.length;i++){if(ticket!==epoch)return;const world=new World(renderer,game,i,players[i],interiorEnvironment()||environment.texture);world.mode=shot?'room':'auto';worlds.push(world);await renderer.compileAsync(world.scene,world.camera);refreshView(i);const entry=logEntries[i].at(-1);if(entry){views[i].thoughtFull=entry.thought;views[i].thought.textContent=entry.thought;views[i].command.textContent=commandText(entry.cmd);}await new Promise(resolve=>requestAnimationFrame(resolve));}
   if(ticket!==epoch)return;
   if(mode==='demo'){
     if(!window.EscapeMock?.MockBot)throw new Error('קובץ מתמודדי ההדגמה טרם נטען. נסו לרענן בעוד רגע.');
@@ -215,6 +217,7 @@ function connect(){
   source.addEventListener('open',()=>{$('connection').hidden=true;});source.addEventListener('error',()=>{$('connection').hidden=false;});
   source.addEventListener('init',event=>enqueue(async()=>{const data=JSON.parse(event.data);$('connection').hidden=true;await initialize(data);}));
   source.addEventListener('action',event=>enqueue(()=>{if(game)receiveAction(JSON.parse(event.data));}));
+  source.addEventListener('avatar',event=>enqueue(()=>{const data=JSON.parse(event.data);if(!Number.isInteger(data.p)||!players[data.p])return;players[data.p].avatar=window.AvatarSpec.normalize(data.avatar,players[data.p].color);worlds[data.p]?.setAvatar(players[data.p].avatar);if(views[data.p])views[data.p].contestant.title=avatarCaption(players[data.p]);}));
   source.addEventListener('status',event=>enqueue(()=>{const data=JSON.parse(event.data);setStatus(data.state);}));
 }
 const mixedCamera=element('option','','מצבים שונים');mixedCamera.value='mixed';mixedCamera.disabled=true;$('global-camera').append(mixedCamera);
@@ -229,5 +232,5 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();f
 function dispose(){if(disposed)return;disposed=true;epoch++;source?.close();resizeObserver.disconnect();worlds.forEach(w=>w.dispose());disposePropGeometry();disposeAssets();blitQuad.geometry.dispose();blitMaterial.dispose();environment.dispose();renderer.dispose();debug.ready=false;}
 window.addEventListener('pagehide',dispose);debug.dispose=dispose;
 // Wait for Hebrew glyph metrics before drawing the robot name sprites.
-async function boot(){await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);if(mode==='live')connect();else await initialize({seed:parseSeed(params.get('seed')),players:window.EscapeMock?.MockBot?.PERSONALITIES||fallbackPlayers,status:'running'});}
+async function boot(){await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,1800))]);await loadAssets(renderer,f=>{const m=$('loading-message');if(m)m.textContent=`טוענים רהיטים, תאורה ודמויות… ${Math.round(f*100)}%`;}).catch(e=>console.warn(e));if(mode==='live')connect();else await initialize({seed:parseSeed(params.get('seed')),players:window.EscapeMock?.MockBot?.PERSONALITIES||fallbackPlayers,status:'running'});}
 requestAnimationFrame(frame);boot().catch(fail);

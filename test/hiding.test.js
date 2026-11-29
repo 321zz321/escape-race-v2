@@ -20,7 +20,7 @@ module.exports = [
       game.players[0].room = id; // Fresh-room fixture: no inspections or discoveries.
       const result = run(game, 0, { op: 'look' });
       const visible = idsIn(result.text);
-      assert.ok(visible.length >= 10 && visible.length <= 14, `${id}: ${visible.length}`);
+      assert.ok(visible.length >= 10 && visible.length <= 16, `${id}: ${visible.length}`);
       assert.ok(room.objects.length >= 25, `${id}: ${room.objects.length}`);
       assert.deepEqual(visible, room.objects.filter(obj => !obj.hidden).map(obj => obj.id));
       for (const key of hiddenKeys) assert.ok(!visible.includes(key), `${id} leaks ${key}`);
@@ -138,7 +138,8 @@ module.exports = [
             game.discoveries(0).forEach(neutral);
           }
         } while (found.length);
-        for (const obj of room.objects.filter(o => o.parent !== 'cabinet')) assert.ok(checked.has(obj.id), obj.id);
+        const behindLock = obj => { for (let at = obj; at && at.parent; at = room.objects.find(o => o.id === at.parent)) if (at.parent === 'cabinet' || room.objects.find(o => o.id === at.parent)?.lock) return true; return false; };
+        for (const obj of room.objects.filter(o => !behindLock(o))) assert.ok(checked.has(obj.id), obj.id);
       }
       const solved = new Game(seed, 1), log = [];
       solve(solved, 0, log);

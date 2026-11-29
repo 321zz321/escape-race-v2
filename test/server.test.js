@@ -102,8 +102,10 @@ async function integration() {
     const queryClient = await connect(true);
     assert.match(client.getInstructions(), /four rooms in a row/);
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(t => t.name).sort(), ['look', 'inspect', 'take', 'use', 'enter_code', 'go', 'step', 'inventory'].sort());
+    assert.deepEqual(tools.map(t => t.name).sort(), ['look', 'inspect', 'take', 'use', 'enter_code', 'go', 'step', 'inventory', 'set_avatar'].sort());
     for (const tool of tools) {
+      for (const word of ['רמז', 'חשוב', 'מתכון יעזור', 'להמיס', 'תמיס', 'קוד הכספת', 'פתרון']) assert.ok(!tool.description.includes(word), word);
+      if (tool.name === 'set_avatar') continue;
       assert.ok(tool.inputSchema.required.includes('thought'), tool.name);
       assert.equal(tool.inputSchema.properties.thought.type, 'string');
       assert.match(tool.inputSchema.properties.thought.description, /מה אתה חושב עכשיו/);
@@ -115,6 +117,17 @@ async function integration() {
       }
     }
     const call = (name, args = {}, target = client) => target.callTool({ name, arguments: { ...args, thought: args.thought || 'אני בודק את הרמזים וממשיך לחקור.' } });
+    // An agent arrives with its own character: set_avatar is free, works in the lobby and reaches the viewers.
+    const avatar = await client.callTool({ name: 'set_avatar', arguments: { model: 'avatars/agent-one.glb', hat: 'fedora', extras: ['cape', 'nope'], description: 'בלשית   חדה' } });
+    assert.equal(avatar.isError, true, 'unknown extras are rejected by the schema');
+    const dressed = await client.callTool({ name: 'set_avatar', arguments: { model: 'avatars/agent-one.glb', hat: 'fedora', extras: ['cape'], description: 'בלשית   חדה' } });
+    assert.ok(!dressed.isError);
+    assert.match(dressed.content[0].text, /דמות מקובץ משלכם, כובע פדורה, גלימה/);
+    const sent = await events.wait(e => e.type === 'avatar');
+    assert.equal(sent.data.avatar.model, 'avatars/agent-one.glb');
+    assert.equal(sent.data.avatar.description, 'בלשית חדה');
+    assert.equal((await client.callTool({ name: 'set_avatar', arguments: { model: 'avatars/../server/x.glb' } })).isError, true);
+    assert.equal((await client.callTool({ name: 'set_avatar', arguments: { model: 'http://evil.example/x.glb' } })).isError, true);
     const waiting = await call('look');
     assert.ok(!waiting.isError);
     assert.match(waiting.content[0].text, /המרוץ עוד לא התחיל — חכו שהמנחה יתחיל/);
