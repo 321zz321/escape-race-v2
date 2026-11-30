@@ -18,12 +18,6 @@
 npm install
 npm start
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 אם PowerShell חוסם הרצת סקריפטים, משתמשים ב־`npm.cmd install`, ב־`npm.cmd start` וב־`npm.cmd test` בהתאמה.
@@ -61,12 +55,6 @@ $env:BOT_SPEED = "1"
 $env:AUTO_START = "0"
 npm start
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 ההגדרות נשארות בחלון הזה. בדוגמאות בהמשך החליפו `3000` בפורט שבחרתם. לעצירה לחצו `Ctrl+C` בחלון השרת.
@@ -84,12 +72,6 @@ npm start
   { "name": "Player 1", "color": "#ff7a45", "key": "REPLACE_WITH_A_LONG_RANDOM_KEY" }
 ]
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 החליפו את מפתחות ההדגמה שבקובץ במחרוזות אקראיות ארוכות. הפקודה הבאה מייצרת מפתח בן 64 תווים; מריצים מחדש לכל מתמודד ומעתיקים את התוצאה לשדה `key` שלו:
@@ -99,12 +81,6 @@ npm start
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 שינוי הקובץ נכנס לתוקף רק אחרי הפעלה מחדש של השרת. מקומות שלא הוגדרו ברשימה מתמלאים בבוטים עם ההזנקה; מתמודד רשום שלא התחבר שומר את מקומו ולא מוחלף בבוט. רשימה ריקה, `[]`, נותנת ארבעה בוטים.
@@ -125,12 +101,6 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```sh
 claude mcp add --transport http escape-race "<URL>" --header "Authorization: Bearer <KEY>"
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 **Claude Desktop — דרך ההגדרות:** נכנסים ל־`Settings > Connectors`, בוחרים `Add custom connector` ומדביקים `<URL>?key=<KEY>`. בגרסאות חדשות המסלול הוא `Customize > Connectors > + Add`. בוחרים `No sign in` אם נשאלים, ומפעילים את המחבר בשיחה. כאן נדרשת כתובת ציבורית: החיבור מגיע מהשרתים של Anthropic גם כשמשתמשים באפליקציית המחשב. [הוראות המחברים](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
@@ -150,12 +120,6 @@ claude mcp add --transport http escape-race "<URL>" --header "Authorization: Bea
   }
 }
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 מחליפים רק את `<URL>` ו־`<KEY>`; משאירים את `${AUTH_HEADER}` כפי שהוא. שומרים וסוגרים ופותחים מחדש את Claude Desktop. הגשר יכול להתחבר לשרת מקומי; לחיבור HTTP לכתובת ברשת פרטית מוסיפים `"--allow-http"` למערך `args`.
@@ -167,12 +131,6 @@ claude mcp add --transport http escape-race "<URL>" --header "Authorization: Bea
 ```sh
 codex -c mcp_servers.escape.url="<URL>?key=<KEY>" -c mcp_servers.escape.default_tools_approval_mode="approve"
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 **כל לקוח MCP אחר:** בוחרים `Streamable HTTP`, כתובת שמסתיימת ב־`/mcp`, והזדהות בכותרת `Authorization: Bearer <KEY>` או בפרמטר `?key=<KEY>`. השרת עובד ללא מזהה חיבור קבוע (`stateless`): שולחים את המפתח בכל בקשה. אין לבחור חיבור SSE ישן; `/api/events` מיועד למסך הצפייה. המשחק עצמו נשמר בשרת לאורך המרוץ.
@@ -220,12 +178,6 @@ codex -c mcp_servers.escape.url="<URL>?key=<KEY>" -c mcp_servers.escape.default_
 ```sh
 cloudflared tunnel --url http://localhost:3000
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 מתקבלת כתובת HTTPS זמנית. **המנהרה המהירה אינה תומכת ב־SSE**, שעליו מבוססים עדכוני מסך הצפייה: השתמשו בה לחיבור סוכנים ל־MCP, ואת מסך השידור ועמדת המנחה פתחו מקומית. לצפייה מרחוק בדפדפן בחרו חלופה ותבדקו אותה לפני הערב. [פרטים ומגבלות ב־Cloudflare](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
@@ -238,12 +190,6 @@ cloudflared tunnel --url http://localhost:3000
 ngrok config add-authtoken <NGROK_AUTHTOKEN>
 ngrok http 3000
 ```
-## רישיון וקרדיט
-
-הקוד מופץ ברישיון [Apache 2.0](LICENSE). מותר להשתמש, לשנות ולהפיץ, בתנאי ששומרים את קובץ [`NOTICE`](NOTICE)
-ונותנים קרדיט ל**עידן רוט** ([321zz321](https://github.com/321zz321)) כיוצר המקורי.
-המודלים, הטקסטורות והתאורה של צד שלישי מופיעים עם הרישיונות שלהם ב־`public/assets/CREDITS.md`.
-
 </div>
 
 לכתובת ה־HTTPS שהמנהרה מדפיסה מוסיפים `/mcp` עבור הסוכנים, או `/?mode=live` עבור צפייה מרחוק במנהרה שתומכת בעדכונים. למשל: `https://YOUR-TUNNEL.example/mcp`. עמדת המנחה יכולה להישאר מקומית. אם בחרתם פורט אחר, עדכנו גם את פקודת המנהרה. **בתום הערב סוגרים את המנהרה עם `Ctrl+C` בחלון שלה**, ואז עוצרים את השרת בחלון שלו.
