@@ -12,3 +12,4 @@ artifacts/viewer/*.json
 artifacts/viewer/*.log
 *.mp4
 *.gif
+node_modules_pw

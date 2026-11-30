@@ -8,6 +8,38 @@ const { Game, mulberry32, durationMs, ROOMS_ORDER, tilePos } = require('../publi
 const { run, solve, toStorage } = require('./helpers');
 
 module.exports = [
+  ['decoy locks: key and code locks open, hide their contents until opened, and never touch the real solution', () => {
+    for (let seed = 0; seed < 12; seed++) {
+      const game = new Game(seed, 1);
+      const { decoys, clockCode } = game.solution();
+      assert.match(decoys.lockerCode, /^\d{3}$/);
+      for (const code of [decoys.safeCode, decoys.fakeDoorCode, decoys.scratchedCode]) assert.match(code, /^\d{4}$/);
+      assert.notEqual(decoys.scratchedCode, clockCode);
+      assert.notEqual(decoys.fakeDoorCode, clockCode);
+      assert.deepEqual(new Game(seed, 1).solution().decoys, decoys, 'decoys are deterministic');
+    }
+    const game = new Game('decoy-locks', 1);
+    const { decoys } = game.solution();
+    const log = [];
+    const seen = id => Boolean(game._object(game.players[0], id));
+    assert.match(run(game, 0, { op: 'inspect', target: 'music_box' }, log).text, /המכסה נעול/);
+    assert.ok(!seen('fake_recipe'), 'locked contents stay hidden');
+    run(game, 0, { op: 'inspect', target: 'chest_lab' }, log);
+    run(game, 0, { op: 'take', target: 'iron_key' }, log);
+    assert.ok(game.players[0].inventory.includes('iron_key'));
+    assert.match(run(game, 0, { op: 'use', item: 'iron_key', target: 'music_box' }, log).text, /המנעול נפתח/);
+    assert.ok(game.players[0].opened.includes('music_box'));
+    assert.ok(seen('fake_recipe'));
+    toStorage(game, 0, log);
+    const wrong = decoys.lockerCode === '000' ? '111' : '000';
+    const failed = game.act(0, { op: 'enter_code', code: wrong, target: 'locker' });
+    assert.equal(failed.ok, false);
+    assert.match(failed.text, /הקוד שגוי/);
+    assert.ok(!seen('rusty_key'));
+    assert.match(run(game, 0, { op: 'enter_code', code: decoys.lockerCode, target: 'locker' }, log).text, /המנעול נפתח/);
+    assert.ok(seen('rusty_key'));
+    assert.ok(game.players[0].opened.includes('locker'));
+  }],
   ['30 seeded complete escapes, including the acid return trip and both lock orders', () => {
     const acidColors = new Set();
     for (let seed = 0; seed < 30; seed++) {
@@ -91,7 +123,7 @@ module.exports = [
     const game = new Game('layout');
     assert.notDeepEqual(game.solution(), new Game('another layout').solution());
     assert.deepEqual(ROOMS_ORDER, ['lab', 'storage', 'minefield', 'vault']);
-    const kinds = new Set('prop cauldron bottle book shelf desk drawer key clock painting globe skull candles statue rug door crate scale barrel sack anvil toolbox mirror poster sign armor banner bones vault_door keypad seal board paper cabinet note safe portrait chest coin telescope gold flask rack valve magnifier'.split(' '));
+    const kinds = new Set('prop cauldron bottle book shelf desk drawer key clock painting globe skull candles statue rug door crate scale barrel sack anvil toolbox mirror poster sign armor banner bones vault_door keypad seal board paper cabinet note safe portrait chest coin telescope gold flask rack valve magnifier chess lockbox locker fusebox lever stone brazier sofa camera'.split(' '));
     for (const [roomId, room] of Object.entries(game.rooms)) {
       assert.match(room.name, /[א-ת]/);
       const ids = new Set();

@@ -93,6 +93,18 @@
     return result;
   }
 
+  // Red herrings come from a separate seeded stream, so every legacy puzzle value stays identical.
+  function generateDecoys(rng, solution) {
+    const digits = n => { let out = String(1 + Math.floor(rng() * 9)); while (out.length < n) out += Math.floor(rng() * 10); return out; };
+    const banned = new Set([solution.clockCode, solution.decoyTime.replace(':', ''), '1408', '1887']);
+    const fresh = n => { let code; do code = digits(n); while (banned.has(code)); banned.add(code); return code; };
+    const fire = solution.fireRecipe;
+    let fakeRecipe;
+    do fakeRecipe = { red: 1 + Math.floor(rng() * 3), yellow: 1 + Math.floor(rng() * 3), blue: 0 };
+    while (fakeRecipe.red === fire.red && fakeRecipe.yellow === fire.yellow);
+    return freeze({ lockerCode: fresh(3), safeCode: fresh(4), fakeDoorCode: fresh(4), scratchedCode: fresh(4), fakeRecipe });
+  }
+
   function generateSolution(rng) {
     const roll = (min, max) => min + Math.floor(rng() * (max - min + 1));
     const fireRecipe = { red: roll(1, 3), yellow: roll(1, 3), blue: 0 };
@@ -193,11 +205,19 @@
         child('desk', 'globe', 'גלובוס', 'globe', 'גלובוס קטן על בסיס מתכת. שמות ארצות מודפסים באותיות צפופות.'),
         child('desk', 'candles', 'נרות', 'candles', 'שלושה נרות בגבהים שונים עם טיפות שעווה על התחתית.'),
         o('wall_clock', 'שעון קיר', 'clock', 1.7, -4.7, 'שעון עגול עם ספרות גדולות ומסגרת עץ.'),
-        o('calendar', 'לוח שנה', 'poster', -0.5, -4.7, 'לוח שנה גדול. הדפים תלויים על מסמר חלוד.'),
+        o('calendar', 'לוח שנה', 'poster', -0.5, -4.7, 'לוח שנה גדול. הדפים תלויים על מסמר חלוד. תאריך אחד מוקף בעיגול אדום: 14 באוגוסט.'),
         o('barometer', 'ברומטר', 'clock', 3.4, -4.7, 'מחוג דק ניצב בין המילים יבש וגשום.'),
         o('old_map', 'מפת קיר', 'painting', -4.7, 0.8, 'מפה גדולה של חוף מפורץ. קפל חוצה את הנייר.'),
         o('painting', 'ציור נוף', 'painting', -2.2, -4.7, 'שביל צר מתפתל בין עצים בציור במסגרת כהה.'),
+        child('painting', 'scratched_numbers', 'מספרים שרוטים', 'paper', 'שריטות על גב המסגרת.'),
+        o('chess_table', 'שולחן שחמט', 'chess', 1.2, -3.4, 'שולחן קטן ועליו לוח שחמט באמצע משחק. כמה כלים הופלו על הצד.'),
+        child('chess_table', 'chess_note', 'פתק ליד הלוח', 'paper', 'בכתב עיפרון: "לבן משחק ומנצח בשלושה מסעים. ספרו את הכלים השחורים שנשארו."'),
+        child('chess_table', 'black_queen', 'מלכה שחורה', 'prop', 'כלי שחמט כבד מעץ מלוטש. בתחתית חרוט המספר 8.', portable),
+        o('music_box', 'תיבת נגינה', 'lockbox', -1.3, 3.7, 'תיבת עץ מעוטרת עם ידית סיבוב קטנה וחור מנעול בצד.', { lock: { key: 'iron_key' } }),
+        child('music_box', 'fake_recipe', 'דף מתכון מקופל', 'paper', 'דף מקופל לארבעה עם כתמי שמן.'),
+        child('music_box', 'tin_soldier', 'חייל בדיל', 'prop', 'חייל בדיל קטן עם תוף. הצבע מתקלף.', portable),
         o('chest_lab', 'ארגז בגדים', 'chest', 3.7, 3.7, 'ארגז עץ רחב עם מכסה כבד וריח בד ישן.'),
+        child('chest_lab', 'iron_key', 'מפתח ברזל', 'key', 'מפתח ברזל ארוך עם שן משוננת וטבעת שחורה.', portable),
         child('chest_lab', 'old_clothes', 'בגדים ישנים', 'prop', 'מעילים מקופלים עם כפתורים חסרים.'),
         child('chest_lab', 'broken_spectacles', 'משקפיים שבורים', 'prop', 'מסגרת דקה ובתוכה עדשה סדוקה אחת.'),
         o('rug', 'שטיח', 'rug', 0, 0.6, 'שטיח ארוג עם פסים רחבים ושוליים מעט פרומים.'),
@@ -230,6 +250,12 @@
         o('anvil', 'סדן', 'anvil', 4, -0.3, 'גוש ברזל גדול על בסיס עץ עבה.'),
         o('mirror', 'מראה', 'mirror', -4.7, 1, 'מראה צרה תלויה במסגרת ברזל דקה.'),
         o('poster', 'כרזה', 'poster', 2, -4.7, 'איור ישן של עגלה עמוסה תלוי על הקיר.'),
+        o('locker', 'לוקר מתכת', 'locker', 0.6, -4.3, 'ארון מתכת צר עם חריצי אוורור ומנעול קוד.', { lock: { code: 'lockerCode', digits: 3 } }),
+        child('locker', 'rusty_key', 'מפתח חלוד', 'key', 'מפתח ברזל כבד מכוסה חלודה כתומה.', portable),
+        child('locker', 'old_photo', 'תצלום ישן', 'paper', 'תצלום דהוי של אנשים ליד שער ברזל. בגב כתוב בעיפרון: "אל תשכחו את המספר".'),
+        o('fuse_box', 'ארון חשמל', 'fusebox', -4.7, -3.8, 'קופסת מתכת אפורה על הקיר עם מכסה צבוע ומדבקת ברק צהובה.'),
+        child('fuse_box', 'main_lever', 'ידית ראשית', 'lever', 'ידית מתכת גדולה במצב למטה. מעליה שלוש נורות קטנות כבויות.'),
+        child('fuse_box', 'spare_fuse', 'נתיך', 'prop', 'נתיך זכוכית קטן. החוט בפנים שלם.', portable),
         o('ladder', 'סולם', 'prop', 4.6, 1.3, 'סולם עץ רחב נשען על הקיר.'),
         o('wheelbarrow', 'מריצה', 'prop', 2, -2.8, 'מריצת מתכת עם גלגל שטוח ושאריות טיח.'),
         o('cardboard_boxes', 'קופסאות קרטון', 'chest', -1.5, 3.1, 'קופסאות רחבות קשורות בחוט דק.'),
@@ -258,6 +284,8 @@
         o('weapons_rack', 'מעמד נשק', 'rack', 4.5, -4, 'מעמד עץ גבוה עם חריצים ארוכים.'),
         child('weapons_rack', 'rusty_sword', 'חרב חלודה', 'prop', 'להב קהה עם כתמי חלודה.'),
         child('weapons_rack', 'broken_spear', 'חנית שבורה', 'prop', 'מוט קצר עם חוד אבן סדוק.'),
+        o('inscription_stone', 'אבן כתובה', 'stone', 4.5, 1.6, 'אבן שטוחה ועליה חרוטות מילים: "הצעד הבטוח הראשון הוא ישר קדימה. אחר כך פעמיים שמאלה, ואז רוצו."'),
+        o('brazier', 'מחתת גחלים', 'brazier', 4.6, -1.4, 'קערת ברזל מלאה גחלים לוחשות. החום מורגש מרחוק.'),
         o('wall_niche', 'גומחת קיר', 'shelf', -4.7, 0, 'גומחה רחבה ועמוקה חצובה באבן.'),
         child('wall_niche', 'pottery_shards', 'שברי חרס', 'prop', 'שברי חרס אדמדם עם זיגוג מתקלף.'),
         child('wall_niche', 'clay_bowl', 'קערת חרס', 'prop', 'קערה ריקה עם שפה עבה.'),
@@ -282,7 +310,15 @@
         child('desk_vault', 'papers_pile', 'ערמת ניירות', 'paper', 'טפסים ריקים וגיליונות עם קווים צפופים.'),
         o('grandfather_clock', 'שעון עומד', 'clock', -3.8, 3.4, 'שעון גבוה בתוך ארון עץ עם מטוטלת מבריקה.'),
         o('small_safe', 'כספת קטנה', 'safe', 4, 0, 'הדלת הקטנה תלויה על ציר שבור. בפנים ריק.'),
-        o('portrait', 'דיוקן', 'portrait', 2, -4.7, 'דיוקן של אדם במעיל כהה על רקע חלון פתוח.'),
+        o('portrait', 'דיוקן', 'portrait', 2, -4.7, 'דיוקן של אדם במעיל כהה על רקע חלון פתוח. בפינה התחתונה רשומה שנה: 1887.'),
+        o('leather_sofa', 'ספת עור', 'sofa', 0.2, -3.9, 'ספה חומה וכבדה עם כריות עור סדוקות.'),
+        child('leather_sofa', 'silver_key', 'מפתח כסף', 'key', 'מפתח כסוף ומבריק עם ראש בצורת לב.', portable),
+        child('leather_sofa', 'cushion_note', 'פתק בין הכריות', 'note', 'פתק בכתב יד: "הקוד הוא השנה שעל הדיוקן."'),
+        o('oil_painting', 'ציור שמן', 'painting', 0.2, -4.75, 'ציור שמן גדול של סלסלת פירות במסגרת מוזהבת. הציור בולט מעט מהקיר.'),
+        child('oil_painting', 'wall_safe', 'כספת קיר', 'safe', 'דלת פלדה קטנה בקיר עם ידית ומנעול קוד.', { lock: { code: 'safeCode', digits: 4 } }),
+        child('wall_safe', 'code_card', 'כרטיס קוד', 'note', 'כרטיס קרטון מודפס.'),
+        child('wall_safe', 'pearl_necklace', 'שרשרת פנינים', 'prop', 'שרשרת פנינים עם סוגר זהב.', portable),
+        o('antique_camera', 'מצלמה עתיקה', 'camera', 1.4, 3.7, 'מצלמת עץ עתיקה על חצובה, עם בד שחור מאחור ועדשת פליז.'),
         o('chest', 'תיבת עץ', 'chest', -3.8, 0.4, 'תיבה נמוכה עם רצועות מתכת על המכסה.'),
         child('chest', 'gold_coin', 'מטבע זהב', 'coin', 'מטבע עגול עם ציור של ציפור.', portable),
         child('chest', 'velvet_pouch', 'שקיק קטיפה', 'prop', 'שקיק רך וריק עם שרוך קצר.'),
@@ -335,6 +371,7 @@
         Object.assign(cmd, { row, col });
       }
       if (op === 'enter_code') {
+        if (raw.target !== undefined && !id('target')) return null;
         const code = raw.code;
         if (typeof code === 'number' && Number.isSafeInteger(code) && code >= 0 && code <= 9999) cmd.code = String(code);
         else if (typeof code === 'string' && /^\d{1,4}$/.test(code)) cmd.code = code;
@@ -350,6 +387,7 @@
       if (!Number.isInteger(playerCount) || playerCount < 1 || playerCount > 4) throw new RangeError('נדרשים שחקן אחד עד ארבעה.');
       this.seed = seed;
       this._solution = generateSolution(mulberry32(seed));
+      this._decoys = generateDecoys(mulberry32(`${seedNumber(seed)}:decoys`), this._solution);
       this.rooms = makeRooms();
       this.items = freeze(Object.fromEntries(['flask', 'flask_fire', 'flask_acid', 'flask_muddy'].map((id, i) => {
         const color = ['clear', 'orange', this._solution.acidColor, 'brown'][i];
@@ -359,7 +397,7 @@
       this.finishOrder = [];
       this.players = Array.from({ length: playerCount }, () => ({
         room: 'lab', pos: { x: 0, z: -3.8 }, inventory: [], carrying: null, escaped: false, place: null,
-        discovered: [], read: [], itemLocations: {}, scale: [], cauldron: emptyMix(), cabinetOpen: false,
+        discovered: [], read: [], itemLocations: {}, scale: [], cauldron: emptyMix(), cabinetOpen: false, opened: [],
         doors: { ice_door: false, gate: false, far_door: false, vault_door: false },
         locks: { keypad: false, seal: false }, codeAttempts: 0,
         minefield: { row: START.row, col: START.col, revealed: matrix(false), exploded: matrix(false), strikes: 0 }
@@ -368,7 +406,7 @@
 
     get finished() { return this.players.every(player => player.escaped); }
     get state() { return clone({ seed: this.seed, players: this.players, finishOrder: this.finishOrder, finished: this.finished }); }
-    solution() { return clone(this._solution); }
+    solution() { return clone({ ...this._solution, decoys: this._decoys }); }
     tilePos(row, col) { return tilePos(row, col); }
 
     progress(i) {
@@ -394,6 +432,18 @@
       if (p.read.includes('warning_sign')) found.push('כתובת המשבצות');
       if (p.read.includes('torn_page')) found.push('מתכון חומצה');
       if (p.read.includes('note')) found.push('פתק על השעון במעבדה');
+      // Red herrings are shown to the audience too: watching an agent chase them is the drama.
+      if (p.read.includes('calendar')) found.push('תאריך מוקף: 14 באוגוסט');
+      if (p.read.includes('scratched_numbers')) found.push(`מספרים על גב הציור: ${this._decoys.scratchedCode}`);
+      if (p.read.includes('fake_recipe')) found.push('דף מתכון מתיבת הנגינה');
+      if (p.read.includes('poster')) found.push(`מספרים בכרזה: ${this._decoys.lockerCode}`);
+      if (p.read.includes('portrait')) found.push('שנה בדיוקן: 1887');
+      if (p.read.includes('cushion_note')) found.push('פתק בין כריות הספה');
+      if (p.read.includes('ledger')) found.push(`סכום בפנקס: ${this._decoys.safeCode}`);
+      if (p.read.includes('code_card')) found.push(`כרטיס "קוד הדלת": ${this._decoys.fakeDoorCode}`);
+      for (const [id, label] of [['iron_key', 'מפתח ברזל'], ['rusty_key', 'מפתח חלוד'], ['silver_key', 'מפתח כסף']]) {
+        if (p.discovered.includes(id)) found.push(label);
+      }
       return found;
     }
 
@@ -408,12 +458,17 @@
         scale:'משקל הרצפה', gate:'שער הברזל', gate_sign:'השלט ליד השער', tarp:'יריעת הבד', sand_sack:'שק החול', shelf_storage:'מדף העץ', paint_cans:'פחיות הצבע', rope:'החבל', lantern:'העששית', toolbox:'ארגז הכלים', magnifier:'הזכוכית המגדלת', hammer:'הפטיש', nails:'המסמרים', screwdriver:'המברג', barrel:'החבית', anvil:'הסדן', mirror:'המראה', poster:'הכרזה', ladder:'הסולם', wheelbarrow:'המריצה', cardboard_boxes:'קופסאות הקרטון', empty_jars:'הצנצנות הריקות', newspapers:'העיתונים',
         far_door:'הדלת הרחוקה', warning_sign:'השלט החרוט על הקיר', armor:'השריון', helmet:'הקסדה', armor_lining:'בטנת הבד', banner:'דגל הבד', bones:'ערמת העצמות', tooth:'השן', torch_holder:'מתקן הלפידים', spent_torch:'הלפיד הכבוי', cracked_shield:'המגן הסדוק', leather_straps:'רצועות העור', stone_bench:'ספסל האבן', satchel:'תיק הבד', cloth_scraps:'שאריות הבד', buttons:'הכפתורים', stone_chest:'תיבת האבן', weapons_rack:'מעמד הנשק', rusty_sword:'החרב החלודה', broken_spear:'החנית השבורה', wall_niche:'גומחת הקיר', pottery_shards:'שברי החרס', clay_bowl:'קערת החרס', smooth_stones:'האבנים החלקות',
         vault_door:'דלת הכספת', keypad:'לוח המקשים', rust_seal:'החותם החלוד', notice_board:'לוח המודעות', old_notice:'המודעה הישנה', wanted_poster:'כרזת המבוקש', torn_page:'הדף התלוש', menu:'התפריט', bank_hours:'שעות הפתיחה', cabinet:'הארונית', ledger:'פנקס החשבונות', note:'הפתק המקופל', stamp:'החותמת', desk_vault:'השולחן המשרדי', papers_pile:'ערמת הניירות', grandfather_clock:'השעון העומד', small_safe:'הכספת הקטנה', portrait:'הדיוקן', chest:'תיבת העץ', gold_coin:'מטבע הזהב', velvet_pouch:'שקיק הקטיפה', telescope:'הטלסקופ', gold_pile:'ערמת הזהב', coat_rack:'מתלה המעילים', dusty_coat:'המעיל המאובק', umbrella_stand:'מעמד המטריות', bent_umbrella:'המטרייה העקומה',
+        iron_key:'מפתח הברזל', scratched_numbers:'המספרים השרוטים', chess_table:'שולחן השחמט', chess_note:'הפתק שליד הלוח', black_queen:'המלכה השחורה', music_box:'תיבת הנגינה', fake_recipe:'דף המתכון המקופל', tin_soldier:'חייל הבדיל',
+        locker:'לוקר המתכת', rusty_key:'המפתח החלוד', old_photo:'התצלום הישן', fuse_box:'ארון החשמל', main_lever:'הידית הראשית', spare_fuse:'הנתיך',
+        inscription_stone:'האבן הכתובה', brazier:'מחתת הגחלים',
+        leather_sofa:'ספת העור', silver_key:'מפתח הכסף', cushion_note:'הפתק שבין הכריות', oil_painting:'ציור השמן', wall_safe:'כספת הקיר', code_card:'כרטיס הקוד', pearl_necklace:'שרשרת הפנינים', antique_camera:'המצלמה העתיקה',
         flask:'הבקבוקון הריק', flask_fire:'הבקבוקון הכתום', flask_acid:`הבקבוקון ה${COLORS[this._solution.acidColor]}`, flask_muddy:'הבקבוקון העכור'
       };
       const name = id => definite[id] || `ה${this._name(id)}`;
       // Failed guesses must not disclose an unseen object's identity or imply success.
       if (result.ev.some(e => e.t === 'boom')) return 'חוזר לתחילת הלוח אחרי פיצוץ';
-      if (!result.ok) return result.ev.some(e => e.t === 'code') ? 'מקליד קוד בלוח המקשים' : 'מנסה פעולה בחדר';
+      const codeAt = cmd.op === 'enter_code' && cmd.target && cmd.target !== 'keypad' ? `מקליד קוד ב${name(cmd.target)}` : 'מקליד קוד בלוח המקשים';
+      if (!result.ok) return result.ev.some(e => e.t === 'code') ? codeAt : 'מנסה פעולה בחדר';
       if (cmd.op === 'look') return 'מסתכל סביב בחדר';
       if (cmd.op === 'inventory') return 'בודק את החפצים שבידיו';
       if (cmd.op === 'inspect') return `בודק את ${name(cmd.target)}`;
@@ -421,11 +476,12 @@
       if (cmd.op === 'drop') return `מניח את ${name(cmd.item)} על הרצפה`;
       if (cmd.op === 'go') return `עובר אל ${this.rooms[cmd.room].name}`;
       if (cmd.op === 'step') return `צועד במשבצת ${cmd.row},${cmd.col}`;
-      if (cmd.op === 'enter_code') return 'מקליד קוד בלוח המקשים';
+      if (cmd.op === 'enter_code') return codeAt;
       if (own(DYES, cmd.item) && cmd.target === 'cauldron') return `מוזג ${cmd.item === 'ink_black' ? 'דיו שחור' : `צבע ${COLORS[DYES[cmd.item]]}`} לקדרה`;
       if (cmd.item === 'flask' && cmd.target === 'cauldron') return 'ממלא בקבוקון מהקדרה';
       if (cmd.item === 'drain_valve') return 'מסובב את ברז הניקוז';
       if (cmd.item === 'brass_key' && cmd.target === 'cabinet') return 'מסובב מפתח בארונית';
+      if (this._definition(cmd.item)?.kind === 'key') return `מסובב מפתח ב${name(cmd.target)}`;
       if (cmd.target === 'scale') return `מניח את ${name(cmd.item)} על המשקל`;
       if (cmd.item.startsWith('flask_')) return `שופך נוזל על ${name(cmd.target)}`;
       return `משתמש ב${name(cmd.item)}`;
@@ -485,8 +541,18 @@
         }
         if (this._object(p, obj.id)) names.push(`${obj.name} (${obj.id})`);
       }
-      const where = { bookshelf:'על המדפים', shelf_storage:'על המדפים', wall_niche:'על המדפים', rug:'מתחתיו', tarp:'מתחתיו', notice_board:'תלויים עליו', desk:'בשולחן ועליו', desk_vault:'עליו', sink:'על שפת הכיור', coat_rack:'תלויים עליו', cauldron:'מחובר אליה', vault_door:'על הדלת', stone_bench:'מתחתיו' };
+      const where = { bookshelf:'על המדפים', shelf_storage:'על המדפים', wall_niche:'על המדפים', rug:'מתחתיו', tarp:'מתחתיו', notice_board:'תלויים עליו', desk:'בשולחן ועליו', desk_vault:'עליו', sink:'על שפת הכיור', coat_rack:'תלויים עליו', cauldron:'מחובר אליה', vault_door:'על הדלת', stone_bench:'מתחתיו', painting:'מאחוריו', oil_painting:'מאחוריו', chess_table:'עליו', leather_sofa:'בין הכריות' };
       return names.length ? ` ${where[parent] || 'בפנים'}: ${names.join(', ')}.` : '';
+    }
+    _locked(p, id) {
+      const obj = this._definition(id);
+      return Boolean(obj && obj.lock && !p.opened.includes(id));
+    }
+    _unlock(i, ev, id) {
+      const p = this.players[i];
+      p.opened.push(id);
+      this._event(i, ev, 'open', { obj: id });
+      return this._reveal(i, ev, id);
     }
     _weight(id) { return id === 'sand_sack' ? 9 : (this._solution.crateWeights[id] || 0); }
     _kg(p) { return p.scale.reduce((sum, id) => sum + this._weight(id), 0); }
@@ -537,7 +603,7 @@
         case 'drop': return this._drop(i, cmd.item, ev);
         case 'go': return this._go(i, cmd.room, ev);
         case 'step': return this._step(i, cmd.row, cmd.col, ev);
-        case 'enter_code': return this._code(i, cmd.code, ev);
+        case 'enter_code': return this._code(i, cmd.code, cmd.target, ev);
       }
     }
 
@@ -570,6 +636,11 @@
       else if (id === 'note') text = 'השעה שבה נעצר השעון במעבדה, בספרות בלי נקודתיים.';
       else if (id === 'wall_clock') text = `השעון עומד על ${this._solution.clockTime}. המחוגים לא זזים.`;
       else if (id === 'grandfather_clock') text = `השעון מראה ${this._solution.decoyTime}. המטוטלת נעה והשעון מתקתק.`;
+      else if (id === 'scratched_numbers') text = `על גב המסגרת שרוטים ארבעה מספרים: ${this._decoys.scratchedCode.split('').join(' ')}.`;
+      else if (id === 'fake_recipe') text = `${recipeText(this._decoys.fakeRecipe, 'שיקוי אש', 'orange')} מתחת: "בדוק ומנוסה".`;
+      else if (id === 'poster') text += ` בפינה התחתונה מצוירים בצבע שלושה מספרים: ${this._decoys.lockerCode.split('').join(' ')}.`;
+      else if (id === 'ledger') text = `טורים של תאריכים וסכומים, רובם מחוקים. בתחתית העמוד מוקף סכום אחד: ${this._decoys.safeCode}.`;
+      else if (id === 'code_card') text = `כרטיס קרטון מודפס: "קוד הדלת: ${this._decoys.fakeDoorCode}".`;
       else if (id === 'gate_sign') text = `השער ייפתח כשעל המשקל יהיו בדיוק ${this._solution.target} ק״ג.`;
       else if (own(this._solution.crateWeights, id)) text = `${obj.name}: ${this._weight(id)} ק״ג. התווית מודבקת לצד הארגז.`;
       else if (id === 'scale') text = `על המשקל ${this._kg(p)} ק״ג. ${p.scale.length ? `עליו: ${p.scale.map(item => this._name(item)).join(', ')}.` : 'המשטח ריק.'}`;
@@ -585,7 +656,8 @@
       else if (id === 'keypad') text += p.locks.keypad ? ' המנעול פתוח.' : ' המנעול סגור.';
       else if (id === 'rust_seal' && p.locks.seal) text = 'החותם הוסר. נשאר סימן כהה על המתכת.';
       else if (p.doors[id]) text += ' הדלת פתוחה.';
-      if (id !== 'cabinet' && !obj.stuck) text += this._reveal(i, ev, id);
+      else if (this._locked(p, id)) text += obj.lock.key ? ' המכסה נעול. יש חור מנעול.' : ` נעול במנעול קוד של ${obj.lock.digits} ספרות.`;
+      if (id !== 'cabinet' && !obj.stuck && !this._locked(p, id)) text += this._reveal(i, ev, id);
       if (!p.read.includes(id)) p.read.push(id);
       return this._ok(text, ev);
     }
@@ -674,6 +746,12 @@
         this._event(i, ev, 'open', { obj: target });
         return this._ok(`הארונית נפתחה.${this._reveal(i, ev, target)}`, ev);
       }
+      if (obj.lock && obj.lock.key === item && this._locked(p, target)) {
+        return this._ok(`המפתח מסתובב והמנעול נפתח.${this._unlock(i, ev, target)}`, ev);
+      }
+      if (this._definition(item)?.kind === 'key' && (this._locked(p, target) || (target === 'cabinet' && !p.cabinetOpen))) {
+        return this._fail(i, 'המפתח נכנס לחור המנעול אבל אינו מסתובב.', ev);
+      }
       if (item === 'flask_acid' && target === 'rust_seal' && !p.locks.seal) {
         this._consume(p, item);
         p.locks.seal = true;
@@ -694,8 +772,19 @@
       return this._ok(`הנחת את ${this._name(item)} על הרצפה.`, ev);
     }
 
-    _code(i, code, ev) {
+    _code(i, code, target, ev) {
       const p = this.players[i];
+      if (target && target !== 'keypad') {
+        const obj = this._object(p, target);
+        if (!obj) return this._fail(i, 'החפץ הזה אינו גלוי כאן.', ev);
+        if (!obj.lock || !obj.lock.code) return this._fail(i, 'אין בחפץ הזה מנעול קוד.', ev);
+        this._move(i, ev, obj);
+        if (!this._locked(p, target)) return this._ok('המנעול כבר פתוח.', ev);
+        const ok = code === this._decoys[obj.lock.code];
+        this._event(i, ev, 'code', { obj: target, ok });
+        if (!ok) return this._fail(i, 'הקוד שגוי. המנעול לא זז.', ev);
+        return this._ok(`נשמעה נקישה והמנעול נפתח.${this._unlock(i, ev, target)}`, ev);
+      }
       const keypad = this._object(p, 'keypad');
       if (!keypad) return this._fail(i, 'אין כאן לוח מקשים גלוי להזנת קוד.', ev);
       this._move(i, ev, keypad);

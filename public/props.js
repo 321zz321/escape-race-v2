@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { model } from './assets.js';
+import { photo } from './textures.js';
 import { material, physical, textured, textMap, labelMaterial, clockMap, palette, glowMap, floorGlow, frostMap, artMap, paperMap, random } from './textures.js';
 
 const geometries = new Map();
@@ -47,6 +49,9 @@ export function instances(parent,shape,mat,placements){
   batch.castShadow=true;batch.receiveShadow=true;parent.add(batch);return batch;
 }
 
+// A real glTF model placed inside a prop; it stays out of the static merge.
+function glb(p,key,opts,pos=[0,0,0],rotY=0){const m=model(key,opts);if(!m)return null;dynamic(m);m.position.set(...pos);m.rotation.y=rotY;p.add(m);return m;}
+function hingedLid(p,w,h,d,mat,y){const lid=dynamic(group(p,[0,y,-d/2],'lid'));mesh(lid,'box',mat,[0,.03,d/2],[w,.06,d]);p.userData.openParts=[{node:lid,axis:'x',to:-1.75}];return lid;}
 function cupboard(p,def){
   const w=def.id==='potion_cabinet'?1.65:def.id==='tall_cupboard'?1.65:1.35,h=def.id==='cabinet'?1.8:2.65,d=.8;
   mesh(p,'box',darkWood(),[0,h/2,-d/2],[w,h,.1]);
@@ -96,6 +101,11 @@ function cloth(p,tarp){
 }
 function detail(p,def){
   const id=def.id;
+  if(id==='wall_safe'){
+    const steel=material('safe-steel','#3a3f44',{metalness:.85,roughness:.35});mesh(p,'box',material('safe-cavity','#111',{roughness:1}),[0,2.15,-.02],[.9,.8,.1]);
+    const door=dynamic(group(p,[-.43,2.15,.06],'safe-door'));mesh(door,'box',steel,[.43,0,0],[.86,.76,.08]);mesh(door,'cylinder',material('safe-dial','#c0b48c',{metalness:1,roughness:.25}),[.43,.05,.06],[.11,.04,.11],[Math.PI/2,0,0]);mesh(door,'box',gold(),[.7,-.18,.06],[.04,.2,.04]);
+    p.userData.openParts=[{node:door,axis:'y',to:-1.6}];return true;
+  }
   if(id==='trapdoor'){
     mesh(p,'box',darkWood(),[0,.025,.72],[1.6,.045,1.35]);
     for(const x of [-.55,.55])mesh(p,'box',darkMetal(),[x,.055,.72],[.1,.03,1.3]);
@@ -232,10 +242,18 @@ export function makeProp(def,solution,room){
     case 'drawer':{const tray=dynamic(group(p,[0,.78,0],'drawer-slide'));mesh(tray,'box',wood(),[0,0,0],[1.4,.07,.65]);for(const x of [-.68,.68])mesh(tray,'box',darkWood(),[x,.12,0],[.06,.25,.65]);mesh(tray,'box',wood(),[0,.12,.34],[1.46,.3,.08]);mesh(tray,'sphere',gold(),[0,.12,.4],[.08,.05,.05]);p.userData.slide=tray;break;}
     case 'key':mesh(p,'torus',gold(),[0,1.2,0],[.12,.12,.12],[-Math.PI/2,0,0]);mesh(p,'box',gold(),[.2,1.2,0],[.3,.04,.05]);for(const x of [.29,.36])mesh(p,'box',gold(),[x,1.2,.06],[.04,.04,.12]);break;
     case 'clock':clock(p,id==='wall_clock'?solution.clockTime:solution.decoyTime,id==='grandfather_clock');break;
-    case 'painting':case 'portrait':frame(p,id==='portrait');break;
-    case 'globe':mesh(p,'cylinder',gold(),[0,1.15,0],[.28,.1,.28]);mesh(p,'cylinder',gold(),[0,1.4,0],[.05,.5,.05]);mesh(p,'sphere',material('globe','#487b85',{roughness:.6}),[0,1.75,0],[.4,.4,.4]);mesh(p,'torus',gold(),[0,1.75,0],[.47,.47,.47],[0,0,.3]);for(let i=0;i<7;i++)mesh(p,'sphere',material('land','#b5af70'),[Math.sin(i*2)*.31,1.75+Math.cos(i*2)*.2,.18],[.13,.11,.18]);break;
-    case 'skull':skull(p,[0,.25,0],.3);break;
-    case 'candles':for(let i=0;i<3;i++){let h=.25+i*.15;mesh(p,'cylinder',gold(),[(i-1)*.22,1.16,0],[.12,.05,.12]);mesh(p,'cylinder',ivory(),[(i-1)*.22,1.18+h/2,0],[.065,h,.065]);flame(p,[(i-1)*.22,1.24+h,0],.17);}break;
+    case 'painting':case 'portrait':{
+      if(id==='oil_painting'){
+        // A heavy gilt frame on a hinge: it swings away from the wall like a cabinet door.
+        const hinge=dynamic(group(p,[-1.05,0,0],'painting-hinge'));const gilt=material('gilt','#b48a3c',{metalness:1,roughness:.28});
+        mesh(hinge,'box',gilt,[1.05,2.15,.05],[2.1,1.6,.12]);mesh(hinge,'box',material('gilt-inner','#7d5a22',{metalness:1,roughness:.35}),[1.05,2.15,.1],[1.92,1.42,.04]);
+        mesh(hinge,'plane',material('oil-fruit','#ffffff',{map:photo('painting_fruit',true),roughness:.55}),[1.05,2.15,.125],[1.78,1.3,1]);
+        p.userData.openParts=[{node:hinge,axis:'y',to:-1.35}];
+      } else frame(p,id==='portrait');
+      break;}
+    case 'globe':mesh(p,'cylinder',gold(),[0,1.15,0],[.28,.1,.28]);mesh(p,'cylinder',gold(),[0,1.4,0],[.05,.5,.05]);mesh(p,'sphere',material('globe-earth','#e8dcc0',{map:photo('earth',true),roughness:.45}),[0,1.75,0],[.4,.4,.4],[0,0,.41]);mesh(p,'torus',gold(),[0,1.75,0],[.47,.47,.47],[0,0,.3]);break;
+    case 'skull':if(!glb(p,'skull',{height:.36},[0,0,0],-.3))skull(p,[0,.25,0],.3);break;
+    case 'candles':if(glb(p,'candle_glass',{height:.55},[-.25,1.13,0])){glb(p,'candle_glass',{height:.42},[.3,1.13,.05]);flame(p,[-.25,1.5,0],.12);flame(p,[.3,1.4,.05],.1);break;}for(let i=0;i<3;i++){let h=.25+i*.15;mesh(p,'cylinder',gold(),[(i-1)*.22,1.16,0],[.12,.05,.12]);mesh(p,'cylinder',ivory(),[(i-1)*.22,1.18+h/2,0],[.065,h,.065]);flame(p,[(i-1)*.22,1.24+h,0],.17);}break;
     case 'statue':mesh(p,'box',textured('stone'),[0,.15,0],[.7,.3,.7]);mesh(p,'sphere',darkMetal(),[0,.62,0],[.23,.38,.22]);mesh(p,'sphere',darkMetal(),[0,1.03,.03],[.25,.22,.23]);for(const x of [-.17,.17]){mesh(p,'cone',darkMetal(),[x,1.25,0],[.09,.24,.1]);mesh(p,'sphere',material('cat-eye','#83e7ba',{emissive:'#83e7ba',emissiveIntensity:.5}),[x*.7,1.06,.22],[.035,.04,.02]);}mesh(p,'torus',darkMetal(),[.14,.38,.05],[.27,.27,.27],[Math.PI/2,0,0]);break;
     case 'rug':cloth(p,id==='tarp');break;
     case 'door':door(p,id);break;
@@ -286,6 +304,19 @@ export function makeProp(def,solution,room){
     case 'coin':mesh(p,'cylinder',gold(),[0,.95,0],[.16,.035,.16]);break;
     case 'gold':{const rng=random(574);for(let i=0;i<32;i++)mesh(p,'cylinder',gold(),[(rng()-.5)*1.1,.08+rng()*.25,(rng()-.5)*.8],[.11,.045,.11],[rng()*.2,0,rng()*.2]);for(let i=0;i<3;i++)mesh(p,'box',gold(),[i*.28-.28,.2,-.3],[.24,.18,.45]);break;}
     case 'telescope':for(let i=0;i<3;i++)mesh(p,'cylinder',darkWood(),[Math.sin(i*TAU/3)*.3,.6,Math.cos(i*TAU/3)*.3],[.04,1.2,.04],[Math.cos(i*TAU/3)*.4,0,-Math.sin(i*TAU/3)*.4]);mesh(p,'cylinder',gold(),[0,1.4,0],[.16,1.5,.16],[.8,0,Math.PI/2]);mesh(p,'sphere',material('telescope-lens','#7ea8b1',{metalness:.7,roughness:.15}),[-.55,1.4,.42],[.17,.17,.04],[0,-.7,0]);break;
+    case 'chess':table(p,1.2,1.2,.95);mesh(p,'box',textured('wood','#3a2416'),[0,1.04,0],[1.05,.04,1.05]);if(!glb(p,'chess',{width:.82},[0,1.06,0],.3)){for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)mesh(p,'box',ivory(),[(i-3.5)*.1,1.065,(j-3.5)*.1],[.1,.01,.1]);}break;
+    case 'lockbox':{table(p,.9,.6,.72);const box=textured('wood','#5a2f1c');mesh(p,'box',box,[0,.95,0],[.62,.3,.42]);mesh(p,'box',gold(),[0,.95,.215],[.5,.04,.01]);mesh(p,'box',gold(),[.32,.95,0],[.02,.1,.1]);mesh(p,'cylinder',gold(),[.36,.98,0],[.015,.12,.015],[0,0,Math.PI/2]);hingedLid(p,.64,.06,.44,box,1.1);break;}
+    case 'locker':{const steel=textured('metal','#5f6f6a');mesh(p,'box',steel,[0,1.2,-.25],[.95,2.4,.06]);for(const x of [-.47,.47])mesh(p,'box',steel,[x,1.2,0],[.04,2.4,.55]);mesh(p,'box',steel,[0,2.41,0],[.98,.04,.58]);mesh(p,'box',steel,[0,.02,0],[.98,.04,.58]);mesh(p,'box',steel,[0,1.3,0],[.9,.03,.5]);
+      const door=dynamic(group(p,[-.46,0,.28],'locker-door'));mesh(door,'box',steel,[.46,1.2,0],[.92,2.36,.035]);for(let k=0;k<6;k++)mesh(door,'box',darkMetal(),[.46,2.05-k*.07,.02],[.5,.025,.01]);
+      mesh(door,'box',material('combo-lock','#1c1c1c',{metalness:.7,roughness:.3}),[.82,1.2,.06],[.1,.16,.06]);for(let k=0;k<3;k++)mesh(door,'cylinder',material('combo-wheel','#c9c4b5',{metalness:.8,roughness:.3}),[.82,1.16+k*.035,.1],[.035,.025,.035],[0,0,Math.PI/2]);
+      p.userData.openParts=[{node:door,axis:'y',to:-1.9}];break;}
+    case 'fusebox':{const steel=material('fuse-grey','#8b8f8c',{metalness:.6,roughness:.45});mesh(p,'box',steel,[0,1.75,0],[.75,.95,.22]);mesh(p,'box',material('warning-yellow','#e8b923',{roughness:.6}),[0,2.08,.115],[.16,.16,.005],[0,0,Math.PI/4]);
+      const door=dynamic(group(p,[-.37,1.75,.115],'fuse-door'));mesh(door,'box',steel,[.37,0,0],[.74,.93,.03]);p.userData.openParts=[{node:door,axis:'y',to:-1.7}];p.rotation.y=Math.PI/2;break;}
+    case 'lever':mesh(p,'box',darkMetal(),[0,.05,0],[.2,.1,.08]);mesh(p,'cylinder',material('lever-red','#a61c1c'),[0,.22,.05],[.025,.35,.025],[.6,0,0]);for(let k=0;k<3;k++)mesh(p,'sphere',material('dead-bulb','#3a3a2a',{roughness:.3}),[(k-1)*.12,.4,0],[.035,.035,.035]);break;
+    case 'stone':{mesh(p,'box',textured('stone','#857a6c'),[0,.75,0],[1.3,1.5,.35],[0,0,.02]);plaque(p,'הצעד הבטוח הראשון…',[0,.95,.18],1.1,.3,{bg:'transparent',fg:'#3b332b',size:42});p.rotation.y=-Math.PI/2;break;}
+    case 'brazier':{for(let i=0;i<3;i++)mesh(p,'cylinder',darkMetal(),[Math.sin(i*TAU/3)*.32,.45,Math.cos(i*TAU/3)*.32],[.035,.95,.035],[Math.cos(i*TAU/3)*.25,0,-Math.sin(i*TAU/3)*.25]);if(!glb(p,'coals',{width:.85},[0,.82,0]))mesh(p,'cylinder',darkMetal(),[0,.95,0],[.45,.2,.45]);flame(p,[0,1.25,0],.42);flame(p,[.12,1.18,.05],.28);break;}
+    case 'sofa':if(!glb(p,'sofa_leather',{width:2.9},[0,0,0],0)){mesh(p,'rounded',textured('leather'),[0,.45,0],[2.6,.5,1]);mesh(p,'rounded',textured('leather'),[0,.95,-.4],[2.6,.8,.25]);}break;
+    case 'camera':if(!glb(p,'camera',{height:2.1},[0,0,0],-.5))mesh(p,'box',darkWood(),[0,1.5,0],[.5,.5,.6]);break;
     default:mesh(p,'rounded',textured('cloth'),[0,.22,0],[.55,.4,.45]);mesh(p,'box',gold(),[0,.25,.23],[.28,.12,.025]);
   }
   compact(p,`${room}:${id}`);

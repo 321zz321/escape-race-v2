@@ -12,16 +12,17 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 const { z } = require('zod');
 const { Game, durationMs } = require('../public/engine');
 const { MockBot } = require('../public/mock');
+const AvatarSpec = require('../public/avatar-spec');
 
 const PUBLIC = path.resolve(__dirname, '../public');
 const WAITING = 'המרוץ עוד לא התחיל — חכו שהמנחה יתחיל';
 const RESET = 'המרוץ אופס — הפעולה מהמרוץ הקודם בוטלה. בדקו שוב את מצב החדר.';
-const RULES = 'אתם רובוט בחדר בריחה עם ארבעה חדרים ברצף. חקרו את החדרים ובדקו את החפצים; חפצים יכולים להסתיר חפצים אחרים. השתמשו במזהי החפצים שבסוגריים. חשבו בקול בעברית דרך thought — הקהל רואה אותו בשידור. You are a robot in an escape room with four rooms in a row. Explore and inspect objects; objects can hide other objects. Think out loud in Hebrew in thought.';
+const RULES = 'אתם דמות בחדר בריחה עם ארבעה חדרים ברצף. את הדמות שלכם מציגים בכלי set_avatar. חקרו את החדרים ובדקו את החפצים; חפצים יכולים להסתיר חפצים אחרים. השתמשו במזהי החפצים שבסוגריים. חשבו בקול בעברית דרך thought — הקהל רואה אותו בשידור. You are a character in an escape room with four rooms in a row. Explore and inspect objects; objects can hide other objects. Think out loud in Hebrew in thought. Present your own character with set_avatar.';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2',
-  '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
+  '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.mp4': 'video/mp4', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8' };
 
 function problem(status, message) { return Object.assign(new Error(message), { status }); }
 function matches(a, b) {
@@ -77,7 +78,7 @@ function createRaceServer(options = {}) {
   const newSeed = () => randomBytes(6).toString('hex');
   const players = Array.from({ length: 4 }, (_, i) => {
     const person = contestants[i] || MockBot.PERSONALITIES[i - contestants.length];
-    return { name: person.name, color: person.color, bot: i >= contestants.length };
+    return { name: person.name, color: person.color, bot: i >= contestants.length, avatar: AvatarSpec.normalize(person.avatar, person.color) };
   });
   const status = () => ({ state: race.status, places: race.game.finishOrder.slice() });
   const init = () => ({ seed: race.seed, players, log: race.log, status: race.status });
@@ -172,7 +173,7 @@ function createRaceServer(options = {}) {
       inspect: ['בדקו חפץ מקרוב; ייתכן שהוא מסתיר חפצים. Inspect an object closely.', { target: id() }],
       take: ['קחו חפץ; ניתן לשאת ארגז אחד בכל פעם. Pick up an object.', { target: id() }],
       use: ['השתמשו בחפץ, עם יעד לפי הצורך. Use an item, optionally on a target.', { item: id(), target: id().optional() }],
-      enter_code: ['הקלידו קוד בלוח המקשים בכספת. Enter a code at the vault keypad.', { code: z.string().min(1).max(32) }],
+      enter_code: ['הקלידו קוד במנעול קוד. בלי target הקוד מוקלד בלוח המקשים של דלת הכספת. Enter a code; target is the object with the code lock (default: the vault keypad).', { code: z.string().min(1).max(32), target: id().optional() }],
       go: ['עברו לחדר סמוך דרך דלת פתוחה. Go to an adjacent room through an open door.', { room: z.enum(['lab', 'storage', 'minefield', 'vault']) }],
       step: ['צעדו במשבצת בשדה המוקשים; המספור מתחיל ב־0. Step on a minefield tile; indices start at 0.', { row: z.number().int().min(0).max(8), col: z.number().int().min(0).max(6) }],
       inventory: ['בדקו אילו חפצים אתם מחזיקים. Check your inventory.', {}]
@@ -185,6 +186,30 @@ function createRaceServer(options = {}) {
         return { content: [{ type: 'text', text: outcome.text }] };
       });
     }
+    const o = AvatarSpec.OPTIONS;
+    mcp.registerTool('set_avatar', {
+      description: 'הציגו את הדמות שלכם בשידור: קובץ GLB משלכם (model) לפי AVATAR_SPEC.md, או דמות מוכנה (base ושאר השדות). אפשר לקרוא לכלי לפני תחילת המרוץ, והוא אינו צורך תור. ' +
+        'Present your character on the broadcast: your own rigged GLB (model, see AVATAR_SPEC.md) or a built-in base. Can be called before the race starts and costs no turn. ' +
+        `base: ${Object.keys(o.base).join('/')}; hat: ${Object.keys(o.hat).join('/')}; eyewear: ${Object.keys(o.eyewear).join('/')}; extras (up to 3): ${Object.keys(o.extras).join('/')}; colors as #RRGGBB.`,
+      inputSchema: {
+        model: z.string().max(420).regex(AvatarSpec.MODEL).optional().describe('https URL of your .glb (CORS enabled) or avatars/<file>.glb on the race server'),
+        base: z.enum(Object.keys(o.base)).optional().describe('דמות מוכנה כשאין model / built-in body when no model is given'),
+        skin: z.enum(Object.keys(o.skin)).optional().describe('גוון עור / skin tone'),
+        top: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('צבע חולצה / top colour'),
+        bottom: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('צבע מכנסיים / trousers colour'),
+        shoes: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('צבע נעליים / shoes colour'),
+        accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('צבע אביזרים / accessory colour'),
+        hat: z.enum(Object.keys(o.hat)).optional(),
+        eyewear: z.enum(Object.keys(o.eyewear)).optional(),
+        extras: z.array(z.enum(Object.keys(o.extras))).max(3).optional(),
+        height: z.number().min(0.85).max(1.15).optional().describe('גובה יחסי / relative height'),
+        description: z.string().max(240).optional().describe('תיאור קצר בעברית שיוצג לקהל / short Hebrew description for the audience')
+      }
+    }, async spec => {
+      players[i].avatar = AvatarSpec.normalize(spec, players[i].color);
+      broadcast('avatar', { p: i, avatar: players[i].avatar });
+      return { content: [{ type: 'text', text: `הדמות שלכם עודכנה: ${AvatarSpec.summary(players[i].avatar)}.` }] };
+    });
     return mcp;
   }
   function admin(req, url) {
